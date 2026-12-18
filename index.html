@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Hel Wakes</title>
+<meta name="claude:search" content="Hel Wakes is a short third-person 3D action-adventure game that runs in the browser. The player wakes without a memory in an underworld stitched from many mythologies, fights imps, draugr and hungry ghosts with a sword and three spells, and climbs toward a guardian circling a crater. Comic-book look, inked and halftoned: pink and teal meadow, green drowned ruins, black and orange lava slopes. Keyboard and mouse. Similar in feel to a small Zelda-like.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Bangers&family=Grenze+Gotisch:wght@400;700;900&family=Grenze:ital,wght@0,400;0,600;1,400&family=Patrick+Hand+SC&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"}}</script>
+<style>
+:root{color-scheme:dark;--ink:#fff4e2;--dim:#e8cfd8;--night:#1d0f2b;--pink:#ff7ec2;--bone:#f3dfae}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--ink);font:20px/1.4 Grenze,Georgia,serif;user-select:none;-webkit-user-select:none}
+h1,h2,#region{font-family:"Grenze Gotisch",Grenze,serif;font-weight:700;line-height:.9;margin:0}
+p{margin:0}b{font-weight:600;color:var(--bone)}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#boot{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:32px;font-size:24px}
+button{font:600 22px/1 Grenze,serif;color:var(--night);background:var(--bone);border:0;padding:14px 26px 15px;min-height:48px;cursor:pointer;clip-path:polygon(0 12%,3% 0,98% 4%,100% 88%,96% 100%,2% 95%)}
+button:hover{background:#fff}button:focus-visible{outline:3px solid var(--pink);outline-offset:-5px}button.quiet{background:#3a2450;color:var(--ink)}button.quiet:hover{background:#52346f}
+.over{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;justify-content:safe center;overflow:auto;padding:clamp(18px,5vh,60px) clamp(24px,7vw,110px)}
+#menu{background:linear-gradient(90deg,#1d0f2bd9 0%,#1d0f2b8c 34%,transparent 62%)}
+#menu h1{flex:none;font-size:clamp(56px,min(14vw,27vh),210px);font-weight:900;margin-left:-.04em;text-shadow:0 6px 0 #1d0f2b}
+#menu>p{max-width:25em;margin:18px 0 26px;font-size:23px}.row{display:flex;gap:14px;flex-wrap:wrap}
+dl{display:grid;grid-template-columns:auto auto;gap:3px 18px;margin:clamp(12px,3vh,32px) 0 0;width:max-content;max-width:100%;font-size:18px}dt{font-weight:600;color:var(--bone)}dd{margin:0}
+#paused{background:#1d0f2bde}#paused h2{font-size:84px;margin-bottom:24px}label{display:grid;grid-template-columns:9em min(260px,45vw);align-items:center;margin-top:16px}input{accent-color:var(--pink);height:28px}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .6s;z-index:5}#hud.on{opacity:1}
+#bar{position:absolute;left:34px;bottom:36px;width:min(320px,38vw);height:17px;background:#1d0f2bc9;clip-path:polygon(0 20%,1.5% 0,99% 8%,100% 82%,98% 100%,1% 92%)}
+#bar i{position:absolute;inset:3px;transform-origin:0 50%}#lag{background:#fff0c0}#hp{background:linear-gradient(#ff8d6b,#d9304f)}
+#spells{position:absolute;right:30px;bottom:30px;display:flex;gap:12px}.sp{--cd:0;width:62px;height:62px;position:relative;background:#1d0f2bd0;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);display:grid;place-items:center}.sp svg{width:29px;height:29px;fill:none;stroke:var(--c);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}.sp::after{content:"";position:absolute;inset:0;background:conic-gradient(#0a0410d0 calc(var(--cd)*360deg),transparent 0)}
+.slot{text-align:center;font-size:17px;line-height:1.1}.slot div{margin:0 auto 4px}
+#dot{position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;transform:rotate(45deg);background:#fff;box-shadow:0 0 0 1.5px #1d0f2b99}
+#foe{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:min(400px,34vw);text-align:center;opacity:0;transition:opacity .5s;font-size:21px;text-shadow:0 2px 0 #1d0f2b}#foe.on{opacity:1}#foe i{display:block;height:11px;margin-top:5px;background:#1d0f2bd0;padding:2px}#foe b{display:block;height:100%;background:#ff3b3b;transform-origin:0 50%}
+#lock{position:absolute;left:0;top:0}#lock::before{content:"";position:absolute;width:26px;height:26px;left:-13px;top:-13px;transform:rotate(45deg);border:3px solid #fff;box-shadow:0 0 0 2px #1d0f2b88}#lock span{position:absolute;left:-36px;top:30px;width:72px;height:7px;background:#1d0f2bcc}#lhp{position:absolute;inset:1.5px;background:#ffd27a;transform-origin:0 50%}
+.say{position:absolute;left:50%;transform:translateX(-50%);text-align:center;opacity:0;transition:opacity .45s;text-shadow:0 2px 0 #1d0f2b,0 0 14px #1d0f2b,0 0 4px #1d0f2b;width:min(720px,88vw)}.say.on{opacity:1}
+#hint{top:11%;font-size:25px}.keys{font-size:21px;margin-top:4px}#read{bottom:19%;font-size:32px;font-style:italic;line-height:1.2}#prompt{bottom:12%;font-size:24px}#gain{top:20%}#gain h2{font-size:76px;margin-bottom:8px}#gain p{font-size:24px}
+kbd{font:600 20px/1 Grenze;background:var(--bone);color:var(--night);padding:3px 11px 5px;margin-right:8px;text-shadow:none}
+#region{position:absolute;left:34px;top:30px;font-size:clamp(48px,7vw,92px);opacity:0;text-shadow:0 4px 0 #1d0f2b}#region.go{animation:rg 5s ease both}@keyframes rg{0%{opacity:0;transform:translateX(-24px)}14%,74%{opacity:1;transform:none}100%{opacity:0}}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 170px 40px #d9203f;z-index:4}#hurt.go{animation:hu .6s}@keyframes hu{0%{opacity:.85}100%{opacity:0}}
+#vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 58%,#12061e70 100%);z-index:2}
+.lb{position:fixed;left:0;right:0;height:11vh;background:#08030d;z-index:6;transition:transform .9s cubic-bezier(.2,.7,.2,1);pointer-events:none}.lb.t{top:0;transform:translateY(-101%)}.lb.b{bottom:0;transform:translateY(101%)}.bars .lb{transform:none}
+#fade{position:fixed;inset:0;background:#08030d;z-index:8;pointer-events:none}
+#lids::before,#lids::after{content:"";position:fixed;left:-20%;width:140%;height:62%;background:#08030d;z-index:7;pointer-events:none;border-radius:0 0 50% 50%/0 0 26% 26%;top:0;transform:translateY(-102%)}#lids::after{top:auto;bottom:0;border-radius:50% 50% 0 0/26% 26% 0 0;transform:translateY(102%)}
+#lids.wake::before{animation:lt 4.2s both}#lids.wake::after{animation:lb 4.2s both}@keyframes lt{0%,16%{transform:none}30%{transform:translateY(-22%)}40%{transform:translateY(-3%)}62%,100%{transform:translateY(-102%)}}@keyframes lb{0%,16%{transform:none}30%{transform:translateY(22%)}40%{transform:translateY(3%)}62%,100%{transform:translateY(102%)}}
+#finale{position:fixed;inset:0;z-index:30;background:#08030d;display:grid;place-items:center;align-content:center;text-align:center}#finale h1{font-size:clamp(86px,20vw,330px);font-weight:900;animation:sl .5s cubic-bezier(.1,.9,.2,1) both;transition:font-size 1s}@keyframes sl{0%{transform:scale(1.7);opacity:0;color:#ff6a35}60%{opacity:1}100%{transform:none;color:var(--ink)}}
+#finale.up h1{font-size:clamp(76px,13vw,200px)}#card{animation:in 1.2s both;padding:20px;display:grid;gap:20px;justify-items:center}@keyframes in{0%{opacity:0}}
+#models{position:fixed;inset:0;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:26px;text-align:center;touch-action:none}#models button{pointer-events:auto}#back{position:absolute;left:26px;top:26px}#mbar{display:flex;align-items:center;gap:18px}#mname{font-size:clamp(34px,6vw,68px);min-width:min(8em,56vw);text-shadow:0 3px 0 #1d0f2b}#prev,#next{font-size:34px;padding:6px 20px 12px}.turn #c{cursor:grab;touch-action:none}.turn #c:active{cursor:grabbing}
+#touch{color:#ffd27a;margin-top:16px;max-width:26em}
+/* ---- comic page: ink, paper, caption boxes, lettering */
+:root{--o2:1.6px 0.0px 0 var(--k),1.5px 0.6px 0 var(--k),1.1px 1.1px 0 var(--k),0.6px 1.5px 0 var(--k),0.0px 1.6px 0 var(--k),-0.6px 1.5px 0 var(--k),-1.1px 1.1px 0 var(--k),-1.5px 0.6px 0 var(--k),-1.6px 0.0px 0 var(--k),-1.5px -0.6px 0 var(--k),-1.1px -1.1px 0 var(--k),-0.6px -1.5px 0 var(--k),-0.0px -1.6px 0 var(--k),0.6px -1.5px 0 var(--k),1.1px -1.1px 0 var(--k),1.5px -0.6px 0 var(--k);--o3:2.6px 0.0px 0 var(--k),2.4px 1.0px 0 var(--k),1.8px 1.8px 0 var(--k),1.0px 2.4px 0 var(--k),0.0px 2.6px 0 var(--k),-1.0px 2.4px 0 var(--k),-1.8px 1.8px 0 var(--k),-2.4px 1.0px 0 var(--k),-2.6px 0.0px 0 var(--k),-2.4px -1.0px 0 var(--k),-1.8px -1.8px 0 var(--k),-1.0px -2.4px 0 var(--k),-0.0px -2.6px 0 var(--k),1.0px -2.4px 0 var(--k),1.8px -1.8px 0 var(--k),2.4px -1.0px 0 var(--k);--o5:4.5px 0.0px 0 var(--k),4.2px 1.7px 0 var(--k),3.2px 3.2px 0 var(--k),1.7px 4.2px 0 var(--k),0.0px 4.5px 0 var(--k),-1.7px 4.2px 0 var(--k),-3.2px 3.2px 0 var(--k),-4.2px 1.7px 0 var(--k),-4.5px 0.0px 0 var(--k),-4.2px -1.7px 0 var(--k),-3.2px -3.2px 0 var(--k),-1.7px -4.2px 0 var(--k),-0.0px -4.5px 0 var(--k),1.7px -4.2px 0 var(--k),3.2px -3.2px 0 var(--k),4.2px -1.7px 0 var(--k);--paper:#f6ead2;--k:#150a1f;--line:3px;--hand:"Patrick Hand SC","Comic Sans MS",Grenze,sans-serif;--bang:Bangers,Impact,"Arial Black",sans-serif}
+.say{text-shadow:none}
+#hint,#read,#prompt,#gain p{font-family:var(--hand);color:var(--k);background:var(--paper);border:var(--line) solid var(--k);box-shadow:5px 5px 0 var(--k);padding:8px 18px 9px;width:max-content;max-width:min(680px,86vw);line-height:1.15}
+#hint{transform:translateX(-50%) rotate(-.6deg);font-size:24px}#hint .keys{font-size:21px;margin-top:3px}
+#read{transform:translateX(-50%) rotate(.5deg);font-style:normal;font-size:28px;background:#ffe6a3;bottom:17%}
+#read::before{content:"Carved:";display:block;font-size:17px;letter-spacing:.08em;opacity:.65;text-align:left;margin-bottom:2px}
+#prompt{font-size:22px;bottom:11%}#prompt kbd,#hint kbd{background:var(--k);color:var(--paper);font-family:var(--hand)}
+#hint b,#read b{color:#c4234f}
+#gain p{display:inline-block;font-size:24px;margin-top:6px}#gain{text-shadow:none}#gain h2{font:400 clamp(58px,8vw,92px)/1 var(--bang);letter-spacing:.03em;text-shadow:var(--o3),6px 7px 0 var(--k);transform:rotate(-2deg)}
+#region{font-weight:900;color:var(--paper);text-shadow:var(--o3),6px 7px 0 var(--k)}
+#bar,#spells,#foe i,#lock span{filter:drop-shadow(2px 0 0 var(--k)) drop-shadow(-2px 0 0 var(--k)) drop-shadow(0 2px 0 var(--k)) drop-shadow(0 -2px 0 var(--k)) drop-shadow(4px 4px 0 var(--k))}
+#bar{background:var(--k)}#hp{background:linear-gradient(#ff8d6b 0 45%,#d9304f 45%)}#lag{background:var(--paper)}
+.sp{background:#2a1838}.slot{font-family:var(--bang);font-size:20px;color:var(--paper);text-shadow:var(--o2)}
+#foe{font-family:var(--bang);font-size:26px;letter-spacing:.04em;color:#ffc2bc;text-shadow:var(--o2),3px 4px 0 var(--k)}
+button{font-family:var(--bang);font-weight:400;font-size:25px;letter-spacing:.05em;clip-path:none;border:var(--line) solid var(--k);box-shadow:5px 5px 0 var(--k);transform:rotate(-.6deg);transition:transform .08s,box-shadow .08s}
+button:hover{transform:translate(-2px,-2px) rotate(-.6deg);box-shadow:7px 7px 0 var(--k)}button:active{transform:translate(3px,3px);box-shadow:2px 2px 0 var(--k)}
+button.quiet{background:#4a2b66;color:var(--paper)}
+#menu{background:linear-gradient(90deg,#1d0f2bb8 0%,#1d0f2b50 34%,transparent 62%)}#menu::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(circle,#1d0f2b 0 30%,transparent 33%) 0 0/9px 9px;-webkit-mask:linear-gradient(90deg,#000 0%,#0009 28%,transparent 52%);mask:linear-gradient(90deg,#000 0%,#0009 28%,transparent 52%)}
+#menu h1,#finale h1,#paused h2{color:var(--paper);text-shadow:var(--o5),9px 11px 0 var(--k)}
+#menu>p{font-family:var(--hand);font-size:25px;color:var(--k);background:var(--paper);border:var(--line) solid var(--k);box-shadow:5px 5px 0 var(--k);padding:8px 16px;width:max-content;max-width:min(25em,100%);transform:rotate(-.5deg)}
+#mname{font-family:var(--bang);font-weight:400;letter-spacing:.04em;color:var(--paper);text-shadow:var(--o3),5px 6px 0 var(--k)}
+.lb{background:var(--paper);height:9vh}.lb.t{border-bottom:5px solid var(--k)}.lb.b{border-top:5px solid var(--k)}
+#frame{position:fixed;inset:0;pointer-events:none;z-index:6;box-shadow:inset 0 0 0 0 var(--paper);transition:box-shadow .9s cubic-bezier(.2,.7,.2,1)}.bars #frame{box-shadow:inset 0 0 0 1.4vw var(--paper),inset 0 0 0 calc(1.4vw + 5px) var(--k)}
+.who{display:flex;gap:12px;align-items:center;margin-top:18px;font-family:var(--hand);font-size:23px;color:var(--paper);text-shadow:var(--o2)}.pick{font-size:21px;padding:7px 18px 8px;min-height:42px;background:#4a2b66;color:var(--paper)}.pick[aria-pressed=true]{background:var(--bone);color:var(--night)}
+@media(prefers-reduced-motion:reduce){#finale h1,#hurt.go,@media(max-width:700px){#menu{background:#1d0f2ba6}dl{font-size:16px}#read{font-size:25px}}
+</style></head><body>
+<canvas id="c"></canvas><div id="boot">Hel is taking shape…</div><div id="vig"></div><div id="hurt"></div>
+<div id="hud"><div id="bar"><i id="lag"></i><i id="hp"></i></div>
+<div id="spells">
+<div class="slot" id="s-push" hidden style="--c:#8fe3ff"><div class="sp"><svg viewBox="0 0 24 24"><path d="M3 8q4 4 0 8M8 5q7 7 0 14M14 2q10 10 0 20"/></svg></div>Q</div>
+<div class="slot" id="s-dash" hidden style="--c:#c79bff"><div class="sp"><svg viewBox="0 0 24 24"><path d="M3 7h8M1 12h10M3 17h8M13 4l8 8-8 8"/></svg></div>R</div>
+<div class="slot" id="s-fire" hidden style="--c:#ff9a3d"><div class="sp"><svg viewBox="0 0 24 24"><path d="M12 2q1 5 5 8 3 8-5 12-8-4-5-11 2 1 2 3 4-4 3-12z"/></svg></div>F</div></div>
+<div id="dot" hidden></div><div id="lock" hidden><span><i id="lhp"></i></span></div><div id="region"></div><div id="foe"><span>Hel-touched Wanderer</span><i><b id="foehp"></b></i></div>
+<div class="say" id="read"></div><div class="say" id="prompt"><kbd>E</kbd><span id="what"></span></div><div class="say" id="gain"></div><div class="say" id="hint"></div></div>
+<div class="lb t"></div><div class="lb b"></div><div id="frame"></div><div id="lids"></div><div id="fade"></div>
+<div class="over" id="menu" hidden><h1>Hel Wakes</h1><p>You don’t know who you are, or how you came here. There is a way out.</p><div class="row"><button id="cont" hidden>Continue</button><button id="start">Wake up</button><button id="look" class="quiet">Meet the dead</button></div><div class="who" role="group" aria-label="Play as"><span>Play as</span><button id="him" class="pick" aria-pressed="true">Him</button><button id="her" class="pick" aria-pressed="false">Her</button></div><p id="touch" hidden>This one needs a keyboard and mouse. Open it on a computer to play.</p>
+<dl><dt>W A S D, mouse</dt><dd>Run, look</dd><dt>Click</dt><dd>Swing</dd><dt>Hold Shift</dt><dd>Run flat out</dd><dt>Alt (Option) or right click</dt><dd>Dodge, also in the air</dd><dt>Space</dt><dd>Jump</dd><dt>C</dt><dd>Crouch, or slide while running</dd><dt>Tab or middle click</dt><dd>Lock on</dd><dt>E</dt><dd>Take</dd><dt>Esc or P</dt><dd>Pause</dd></dl></div>
+<div id="models" hidden><button id="back" class="quiet">Back</button><div id="mbar"><button id="prev" class="quiet" aria-label="Previous model">‹</button><h2 id="mname" aria-live="polite"></h2><button id="next" class="quiet" aria-label="Next model">›</button></div><p>Drag to turn, scroll to zoom</p></div>
+<div class="over" id="paused" hidden><h2>Still here</h2><div class="row"><button id="resume">Keep walking</button><button id="restart" class="quiet">Start over</button></div><label for="vol">Volume<input id="vol" type="range" min="0" max="100" value="80"></label><label for="sens">Mouse speed<input id="sens" type="range" min="25" max="250" value="100"></label>
+<dl><dt>C, then click</dt><dd>Launch a monster</dd><dt>Click in the air</dt><dd>Two slashes, then a plunge</dd><dt>C in the air</dt><dd>Plunge</dd><dt>Space out of a dodge</dt><dd>Leap</dd><dt>Alt in the air</dt><dd>Jump dodge</dd><dt>Dodge at the last moment</dt><dd>Slow time, next hit doubled</dd><dt>Q</dt><dd>Knockback</dd><dt>R</dt><dd>Spirit dash</dd><dt>F</dt><dd>Fire bolt</dd></dl></div>
+<div id="finale" hidden><h1>Hel Wakes</h1><div id="card" hidden><p id="score"></p><button id="again">Wake up again</button></div></div>
+<script type="module" src="js/main.js"></script>
+</body></html>
